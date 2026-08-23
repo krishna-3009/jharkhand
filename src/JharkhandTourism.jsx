@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { HashRouter, Routes, Route, Link, useNavigate } from 'react-router-dom';
+import LoginPage from './LoginPage.jsx';
 import './App.css';
 
 /* =========================================================
@@ -787,6 +788,73 @@ const mps = [
   ['Hazaribagh', 'Manish Jaiswal'],
 ];
 
+const localProducts = [
+  {
+    name: 'Bamboo Craft',
+    image:
+      'https://content.jdmagicbox.com/quickquotes/listicle/listicle_1748502702278_ddjvt_3872x2592.jpg?impolicy=queryparam&im=Resize=(828,621),aspect=fit&q=75&width=828',
+    origin: 'Khunti & West Singhbhum',
+    description:
+      'Hand-woven baskets, mats, trays and furniture crafted from local bamboo by village artisans — sturdy, eco-friendly and rooted in everyday tribal life.',
+  },
+  {
+    name: 'Tribal Silver Jewellery',
+    image:
+      'https://content.jdmagicbox.com/quickquotes/listicle/listicle_1748503174317_1defj_1224x816.jpg?impolicy=queryparam&im=Resize=(828,621),aspect=fit&q=75&width=828',
+    origin: 'Santhal & Ho communities',
+    description:
+      'Bold silver necklaces, hasli chokers and bangles worn during festivals, made using traditional techniques passed down through generations.',
+  },
+  {
+    name: 'Dokra Metal Craft',
+    image:
+      'https://tse3.mm.bing.net/th/id/OIP.A42C6V0tqA9k0zcYsOm0vgAAAA?r=0&pid=Api&P=0&h=180',
+    origin: 'Ranchi & Singhbhum',
+    description:
+      'Ancient lost-wax metal casting used to create figurines, jewellery and decorative pieces with a distinctive rustic, sculpted finish.',
+  },
+  {
+    name: 'Sohrai & Khovar Painting',
+    image:
+      'https://i.pinimg.com/originals/08/95/38/089538756e47605c5b6c632b13cf8dbe.jpg',
+    origin: 'Hazaribagh',
+    description:
+      'Striking wall art made with natural pigments and finger-combed patterns, traditionally painted by tribal women during harvest and wedding seasons.',
+  },
+  {
+    name: 'Paitkar Scroll Painting',
+    image:
+      'https://tse1.mm.bing.net/th/id/OIP.E2rO2E4Yszf39k76PEfY5gHaDt?r=0&pid=Api&P=0&h=180',
+    origin: 'Amadubi village',
+    description:
+      'One of India’s oldest scroll-painting traditions, telling folk stories panel by panel using natural, plant-based colours.',
+  },
+  {
+    name: 'Tussar Silk',
+    image:
+      'https://tse3.mm.bing.net/th/id/OIP.0ArCiTAnB0em2I7ea6UgdwHaJB?r=0&pid=Api&P=0&h=180',
+    origin: 'Santhal Pargana',
+    description:
+      'Naturally textured wild silk, hand-woven into sarees and stoles prized for their earthy sheen and durability.',
+  },
+  {
+    name: 'Lac Bangles & Lacquerware',
+    image:
+      'https://content.jdmagicbox.com/quickquotes/listicle/listicle_1748503271422_20e2d_1224x834.jpg?impolicy=queryparam&im=Resize=(828,621),aspect=fit&q=75&width=828',
+    origin: 'Ranchi region',
+    description:
+      'Brightly coloured bangles and wooden lacquerware, shaped and polished using resin extracted from lac insects.',
+  },
+  {
+    name: 'Terracotta Craft',
+    image:
+      'https://indiancrafthub.com/wp-content/uploads/2025/01/DIY-Terracotta-Planters.jpeg',
+    origin: 'Rural Jharkhand',
+    description:
+      'Hand-moulded clay pots, idols and decorative items fired using age-old techniques found across the state’s villages.',
+  },
+];
+
 /* =========================================================
    HEADER
 ========================================================= */
@@ -818,30 +886,38 @@ function Header() {
             State guide
           </Link>
 
-          <Link to="/#community" onClick={closeMenu}>
+          <Link to="/#local-products" onClick={closeMenu}>
             Featured
           </Link>
 
           <div className="nav-actions-mobile">
-            <button className="button button--orange">
+            <Link
+              className="button button--orange"
+              to="/login"
+              onClick={closeMenu}
+            >
               Join now
-            </button>
+            </Link>
 
-            <button className="button button--dark">
+            <Link
+              className="button button--dark"
+              to="/login"
+              onClick={closeMenu}
+            >
               Log in
-            </button>
+            </Link>
           </div>
         </nav>
       </div>
 
       <div className="header-actions">
-        <button className="button button--orange">
+        <Link className="button button--orange" to="/login">
           Join now
-        </button>
+        </Link>
 
-        <button className="button button--dark">
+        <Link className="button button--dark" to="/login">
           Log in
-        </button>
+        </Link>
       </div>
 
       <button
@@ -1040,8 +1116,222 @@ function DetailPage({ item, kind }) {
               </>
             )}
         </div>
+
+        {isAttraction && <ReviewsSection attractionName={item.name} />}
       </section>
     </main>
+  );
+}
+
+/* =========================================================
+   VISITOR REVIEWS
+========================================================= */
+
+function ReviewsSection({ attractionName }) {
+  const storageKey = `attraction-reviews:${slug(attractionName)}`;
+
+  const [reviews, setReviews] = useState([]);
+  const [name, setName] = useState('');
+  const [rating, setRating] = useState(0);
+  const [hoverRating, setHoverRating] = useState(0);
+  const [comment, setComment] = useState('');
+  const [error, setError] = useState('');
+  const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(storageKey);
+      setReviews(stored ? JSON.parse(stored) : []);
+    } catch {
+      setReviews([]);
+    }
+
+    setName('');
+    setRating(0);
+    setHoverRating(0);
+    setComment('');
+    setError('');
+    setSubmitted(false);
+  }, [storageKey]);
+
+  const averageRating =
+    reviews.length > 0
+      ? (
+        reviews.reduce((sum, review) => sum + review.rating, 0) /
+        reviews.length
+      ).toFixed(1)
+      : null;
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+
+    if (!name.trim()) {
+      setError('Please share your name.');
+      return;
+    }
+
+    if (rating === 0) {
+      setError('Please select a star rating.');
+      return;
+    }
+
+    if (!comment.trim()) {
+      setError('Please write a short thought about your visit.');
+      return;
+    }
+
+    const newReview = {
+      id: `${Date.now()}`,
+      name: name.trim(),
+      rating,
+      comment: comment.trim(),
+      date: new Date().toISOString(),
+    };
+
+    const updated = [newReview, ...reviews];
+    setReviews(updated);
+
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(updated));
+    } catch {
+      // Storage may be unavailable (e.g. private browsing) — the review
+      // still shows for this session even if it doesn't persist.
+    }
+
+    setName('');
+    setRating(0);
+    setHoverRating(0);
+    setComment('');
+    setError('');
+    setSubmitted(true);
+  };
+
+  return (
+    <div className="reviews-section">
+      <div className="reviews-section__heading">
+        <div>
+          <h2>Visitor feedback</h2>
+
+          <p>
+            Share your thoughts to help other travellers plan their trip
+            to {attractionName}.
+          </p>
+        </div>
+
+        {averageRating && (
+          <div className="reviews-section__average">
+            <span>★ {averageRating}</span>
+
+            <p>
+              {reviews.length}{' '}
+              {reviews.length === 1 ? 'review' : 'reviews'}
+            </p>
+          </div>
+        )}
+      </div>
+
+      <form className="review-form" onSubmit={handleSubmit} noValidate>
+        <div className="review-form__row">
+          <label className="review-form__field">
+            <span>Your name</span>
+
+            <input
+              type="text"
+              value={name}
+              onChange={(event) => {
+                setName(event.target.value);
+                setError('');
+              }}
+              placeholder="e.g. Priya S."
+            />
+          </label>
+
+          <div className="review-form__field">
+            <span>Your rating</span>
+
+            <div className="star-picker">
+              {[1, 2, 3, 4, 5].map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={
+                    value <= (hoverRating || rating)
+                      ? 'star-picker__star is-filled'
+                      : 'star-picker__star'
+                  }
+                  onMouseEnter={() => setHoverRating(value)}
+                  onMouseLeave={() => setHoverRating(0)}
+                  onClick={() => {
+                    setRating(value);
+                    setError('');
+                  }}
+                  aria-label={`${value} star${value === 1 ? '' : 's'}`}
+                >
+                  ★
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <label className="review-form__field">
+          <span>Share your thoughts</span>
+
+          <textarea
+            value={comment}
+            onChange={(event) => {
+              setComment(event.target.value);
+              setError('');
+            }}
+            placeholder="What did you enjoy? Any tips for future visitors?"
+            rows={4}
+          />
+        </label>
+
+        {error && <p className="review-form__error">{error}</p>}
+
+        {submitted && !error && (
+          <p className="review-form__success">
+            Thanks for sharing your experience!
+          </p>
+        )}
+
+        <button type="submit" className="button button--orange">
+          Post feedback
+        </button>
+      </form>
+
+      <div className="review-list">
+        {reviews.length === 0 ? (
+          <p className="review-list__empty">
+            No feedback yet — be the first to share your experience.
+          </p>
+        ) : (
+          reviews.map((review) => (
+            <article className="review-card" key={review.id}>
+              <div className="review-card__top">
+                <span className="review-card__name">{review.name}</span>
+
+                <span className="review-card__stars">
+                  {'★'.repeat(review.rating)}
+                  {'☆'.repeat(5 - review.rating)}
+                </span>
+              </div>
+
+              <p className="review-card__comment">{review.comment}</p>
+
+              <span className="review-card__date">
+                {new Date(review.date).toLocaleDateString(undefined, {
+                  year: 'numeric',
+                  month: 'short',
+                  day: 'numeric',
+                })}
+              </span>
+            </article>
+          ))
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -1345,6 +1635,46 @@ function Home() {
         </div>
       </section>
 
+      {/* LOCAL PRODUCTS */}
+      <section
+        id="local-products"
+        className="content-section"
+      >
+        <div className="local-products__heading">
+          <p className="eyebrow">Bring a piece of Jharkhand home</p>
+
+          <h2>Local crafts & products</h2>
+
+          <p>
+            Handmade by tribal artisans across the state, each piece
+            carries generations of craft, tradition and story.
+          </p>
+        </div>
+
+        <div className="local-products-grid">
+          {localProducts.map((product) => (
+            <article
+              className="local-product-card"
+              key={product.name}
+            >
+              <div className="local-product-card__image">
+                <img src={product.image} alt={product.name} />
+              </div>
+
+              <div className="local-product-card__body">
+                <h3>{product.name}</h3>
+
+                <span className="local-product-card__origin">
+                  📍 {product.origin}
+                </span>
+
+                <p>{product.description}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
       {/* COMMUNITY */}
       <section
         id="community"
@@ -1389,6 +1719,8 @@ export default function JharkhandTourism() {
     <HashRouter>
       <Routes>
         <Route path="/" element={<Home />} />
+
+        <Route path="/login" element={<LoginPage />} />
 
         <Route
           path="/explore"
